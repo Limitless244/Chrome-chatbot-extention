@@ -1,41 +1,45 @@
-const GEMINI_API_KEY = "AIzaSyBSp_N-QHee-qityPuD5y9I2_vnRQBgO7M"; // Replace with your API key
-const API_URL = "https://generativelanguage.googleapis.com/v1";
-const TARGET_MODEL = "models/gemini-1.5-flash"; // Use the new model identifier
+const API_URL = "https://generativelanguage.googleapis.com/v1beta";
+const TARGET_MODEL = "gemini-3.8-flash";
 
 async function handleGeminiRequest(query) {
     try {
-        const response = await fetch(`${API_URL}/${TARGET_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
+        const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
+        if (!geminiApiKey) {
+            throw new Error('Save a Gemini API key in the extension popup before sending a request.');
+        }
+
+        const response = await fetch(`${API_URL}/interactions`, {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "x-goog-api-key": geminiApiKey
             },
             body: JSON.stringify({
-                contents: [{
-                    parts: [{
-                        text: query
-                    }]
-                }],
-                generationConfig: {
-                    temperature: 0.7,
-                    topK: 40,
-                    topP: 0.95,
-                    maxOutputTokens: 2048,
+                model: TARGET_MODEL,
+                input: query,
+                generation_config: {
+                    max_output_tokens: 2048,
                 }
             })
         });
 
+        const data = await response.json();
         if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error.message || 'Failed to get response from AI');
+            throw new Error(data.error && data.error.message || 'Failed to get response from Gemini');
         }
 
-        const data = await response.json();
-
-        if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+        const answer = Array.isArray(data.steps)
+            ? data.steps
+                .filter(step => step.type === "model_output")
+                .flatMap(step => Array.isArray(step.content) ? step.content : [])
+                .filter(content => content.type === "text" && typeof content.text === "string")
+                .map(content => content.text)
+                .join("")
+            : null;
+        if (!answer) {
             throw new Error('Invalid response format from AI');
         }
 
-        const answer = data.candidates[0].content.parts[0].text;
         return { answer: formatResponse(answer) };
     } catch (error) {
         console.error('Gemini API Error:', error);
