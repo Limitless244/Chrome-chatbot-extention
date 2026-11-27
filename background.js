@@ -5,7 +5,7 @@ async function handleGeminiRequest(query) {
     try {
         const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
         if (!geminiApiKey) {
-            throw new Error('Save a Gemini API key in the extension popup before sending a request.');
+            throw new Error('No Gemini API key is configured for this Chrome profile.');
         }
 
         const response = await fetch(`${API_URL}/interactions`, {

@@ -8,37 +8,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const copyButton = document.getElementById('copyBtn');
     const includeCodeCheckbox = document.getElementById('includeCode');
     const languageSelect = document.getElementById('language');
-    const apiKeyInput = document.getElementById('apiKey');
-    const saveApiKeyButton = document.getElementById('saveApiKey');
-    const apiKeyStatus = document.getElementById('apiKeyStatus');
 
     chrome.storage.sync.get(['includeCode', 'language'], (result) => {
         includeCodeCheckbox.checked = result.includeCode !== false;
         languageSelect.value = result.language || '';
-    });
-
-    chrome.storage.local.get('geminiApiKey', (result) => {
-        apiKeyStatus.textContent = result.geminiApiKey
-            ? 'A Gemini API key is saved in this Chrome profile.'
-            : 'No Gemini API key is saved.';
-    });
-
-    saveApiKeyButton.addEventListener('click', () => {
-        const apiKey = apiKeyInput.value.trim();
-        if (!apiKey) {
-            apiKeyStatus.textContent = 'Enter a Gemini API key first.';
-            return;
-        }
-
-        chrome.storage.local.set({ geminiApiKey: apiKey }, () => {
-            if (chrome.runtime.lastError) {
-                apiKeyStatus.textContent = `Could not save the key: ${chrome.runtime.lastError.message}`;
-                return;
-            }
-
-            apiKeyInput.value = '';
-            apiKeyStatus.textContent = 'Gemini API key saved in this Chrome profile.';
-        });
     });
 
     function savePreferences() {
